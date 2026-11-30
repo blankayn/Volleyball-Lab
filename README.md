@@ -75,7 +75,7 @@ production bundle, run `npm run build`. See the
 
 ## Verification
 
-Run the Android unit tests:
+Run the android test
 
 ```powershell
 .\gradlew.bat :app:testDebugUnitTest
