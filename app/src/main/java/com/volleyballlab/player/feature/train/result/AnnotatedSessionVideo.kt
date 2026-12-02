@@ -217,11 +217,21 @@ internal class ReviewPlayback {
 
     fun pause() { view?.pause(); playing = false }
     fun seek(timeMs: Long) {
+        val player = media ?: return
         if (!prepared) return
         pause()
         seeking = true
-        // Closest-frame seeking matters for annotation jumps; keyframe-only seeks drift.
-        media?.seekTo(timeMs.coerceIn(0, durationMs), MediaPlayer.SEEK_CLOSEST)
+        try {
+            // Closest-frame seeking matters for annotation jumps; keyframe-only seeks drift.
+            player.seekTo(timeMs.coerceIn(0, durationMs.coerceAtLeast(0)), MediaPlayer.SEEK_CLOSEST)
+        } catch (_: IllegalStateException) {
+            // The VideoView releases its player when its surface goes away, for example
+            // when the recording scrolls off screen, and prepares a new one when it comes
+            // back. A seek in between used to crash the result screen.
+            seeking = false
+            prepared = false
+            media = null
+        }
     }
     fun toggle() {
         if (!prepared || seeking) return

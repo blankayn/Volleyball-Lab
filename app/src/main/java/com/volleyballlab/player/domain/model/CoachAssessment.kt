@@ -10,6 +10,8 @@ data class ObservedCue(
     val measuredReps: Int,
     val belowReference: Int,
     val aboveReference: Int,
+    /** Each measured rep's score on this check, 0..100, in rep order. [referenceScore] is their mean. */
+    val repScores: List<Int> = emptyList(),
 )
 
 data class TechniqueCorrection(
@@ -67,7 +69,7 @@ object CoachAssessmentEngine {
             .filter { it.id != CueId.SpikeJumpHeight && it.id !in notTrained }
             .sumOf { it.weight.toDouble() }
         val observedWeight = scored.sumOf { it.cue.weight.toDouble() }
-        val coverage = (observedWeight / expectedWeight).toFloat().coerceIn(0f, 1f)
+        val coverage = if (expectedWeight > 0.0) (observedWeight / expectedWeight).toFloat().coerceIn(0f, 1f) else 0f
         val score = if (coverage + 1e-5f >= MIN_COVERAGE) {
             (scored.sumOf { it.referenceScore * it.cue.weight.toDouble() } / observedWeight).roundToInt().coerceIn(0, 100)
         } else null
@@ -135,9 +137,11 @@ object CoachAssessmentEngine {
         val sorted = measurements.sorted()
         val middle = sorted.size / 2
         val median = if (sorted.size % 2 == 0) (sorted[middle - 1] + sorted[middle]) / 2 else sorted[middle]
-        ObservedCue(cue, median,
-            (measurements.mapNotNull(cue::score).average() * 100).roundToInt(), measurements.size,
-            measurements.count { it < cue.target.start }, measurements.count { it > cue.target.endInclusive })
+        // Each rep scores 100 inside the range and less the further outside it; the check is their mean.
+        val repScores = measurements.mapNotNull(cue::score).map { it * 100 }
+        ObservedCue(cue, median, repScores.average().roundToInt(), measurements.size,
+            measurements.count { it < cue.target.start }, measurements.count { it > cue.target.endInclusive },
+            repScores.map { it.roundToInt() })
     }
 
     private fun inView(session: SessionResult, angle: CameraAngle): SessionResult = session.copy(

@@ -9,6 +9,8 @@
     <string name="capture_mute">Mute voice coaching</string>
     <string name="capture_unmute">Unmute voice coaching</string>
     <string name="capture_speech_settings">Voice unavailable · Open speech settings</string>
+    <string name="capture_reps_from_plan">From your plan: %1$d × %2$d · %3$d reps per view</string>
+    <string name="capture_reps_default">%1$d reps per view</string>
     <string name="capture_rep_target">%1$d / %2$d reps</string>
     <string name="capture_rep_count">%1$d reps</string>
     <string name="capture_completed">Completed</string>

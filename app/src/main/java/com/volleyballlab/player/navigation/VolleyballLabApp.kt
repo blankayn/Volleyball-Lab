@@ -244,7 +244,10 @@ private fun MainShell(start: StartDestination, hasOnboarded: () -> Boolean) {
                 androidx.compose.foundation.layout.Column {
                     TopAppBar(
                         title = { AppBrandTitle() },
-                        actions = { com.volleyballlab.player.feature.notifications.NotificationBell() },
+                        actions = {
+                            if (currentDestination?.hasRoute<SessionResultRoute>() == true) com.volleyballlab.player.feature.train.result.ResultScoreHelpButton()
+                            com.volleyballlab.player.feature.notifications.NotificationBell()
+                        },
                     )
                     if (currentDestination?.hasRoute<CoachRoute>() == true) {
                         com.volleyballlab.player.feature.coach.CoachSyncBanner(coach = false)
@@ -916,6 +919,8 @@ private fun VbNavHost(
                 onOpenAssignment = { navController.navigate(PlayerAssignmentRoute(it)) },
                 onBrowseCoaches = { navController.navigate(CoachDirectoryRoute) },
                 onMyCoach = { navController.navigate(MyCoachRoute) },
+                onOpenDrill = { navController.navigate(DrillDetailRoute(it)) },
+                onTakeAssessment = { navController.navigate(AssessmentRoute) },
                 contentPadding = contentPadding,
             )
         }

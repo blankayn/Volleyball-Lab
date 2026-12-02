@@ -83,7 +83,8 @@ data class RepResult(
         var weighted = 0.0
         var totalWeight = 0.0
         cueScores.forEach { cueScore ->
-            val score = cueScore.score ?: return@forEach
+            // A reading that is not a number (a damaged or restored record) is left out, like an unmeasured one.
+            val score = cueScore.score?.takeIf { it.isFinite() } ?: return@forEach
             val weight = cues[cueScore.cueId]?.weight?.toDouble() ?: return@forEach
             weighted += score * weight
             totalWeight += weight

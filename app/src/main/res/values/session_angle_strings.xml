@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="result_angle_summary_title">Guided angle summary</string>
-    <string name="result_angle_summary_body">Live estimates are recorded separately from final analysis. Turning and countdowns are excluded.</string>
+    <string name="result_angle_summary_body">Counts and scores come from the saved reps of each view, scored like the session. Turning and countdowns are excluded.</string>
     <string name="result_angle_front">Front view</string>
     <string name="result_angle_side">Side view</string>
     <string name="result_angle_rear">Rear view</string>

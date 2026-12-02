@@ -72,7 +72,6 @@ internal fun CaptureControls(
     onToggleMute: () -> Unit,
     onSpeechSettings: () -> Unit,
     onGuidedChanged: (Boolean) -> Unit,
-    onRepTargetChanged: (Int) -> Unit,
     onRetryAngle: () -> Unit,
     onSkipAngle: () -> Unit,
     onStart: () -> Unit,
@@ -221,7 +220,7 @@ internal fun CaptureControls(
                     if (guidedOptions.enabled) DominantArmRow(dominantArm, onDominantArmChanged)
                     Column(Modifier.fillMaxWidth().heightIn(max = guidanceHeight).clip(RoundedCornerShape(20.dp))
                         .verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        GuidedSetupCard(guidedOptions, state.angleReady, onGuidedChanged, onRepTargetChanged)
+                        GuidedSetupCard(guidedOptions, state.angleReady, onGuidedChanged)
                         coachingPlan?.let { plan ->
                             Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(plan.title, color = Color.White, style = MaterialTheme.typography.titleSmall)

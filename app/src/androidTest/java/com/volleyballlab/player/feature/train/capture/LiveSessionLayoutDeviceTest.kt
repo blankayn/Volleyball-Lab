@@ -161,7 +161,7 @@ class LiveSessionLayoutDeviceTest {
                             coachingPlan = LiveCoachingPlan("Maya", setOf(CueId.PassPlatformStraight), "Your focus: forearm platform"),
                             repFeedback = repFeedback.value,
                             onToggleMute = { mutes++ }, onSpeechSettings = {},
-                            onGuidedChanged = {}, onRepTargetChanged = {},
+                            onGuidedChanged = {},
                             onRetryAngle = { retries++ }, onSkipAngle = { skips++ },
                             onStart = {}, onStop = { finishes++ }, onCancelCountdown = {},
                             onRetry = {}, onUseDemo = {}, onSwitchCamera = { switches++ }, onBack = {},

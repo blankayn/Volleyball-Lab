@@ -9,7 +9,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.HorizontalDivider
@@ -49,26 +55,56 @@ internal fun ScoreBreakdownCard(breakdown: ScoreBreakdown, modifier: Modifier = 
                     stringResource(if (open) R.string.score_how_close else R.string.score_how_open))
             }
             AnimatedVisibility(open) {
-                Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (breakdown.rows.isEmpty()) {
-                        Muted(stringResource(R.string.score_how_empty, CoachAssessmentEngine.MIN_REPS))
-                    } else {
-                        Muted(stringResource(R.string.score_how_intro))
-                        breakdown.rows.forEach { row -> BreakdownRow(row) }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        Text(
-                            breakdown.total?.let {
-                                stringResource(R.string.score_how_total, breakdown.rows.joinToString(" + ") { row -> one(row.points) }, it)
-                            } ?: stringResource(R.string.score_how_no_total, percent(breakdown.coverage), percent(CoachAssessmentEngine.MIN_COVERAGE)),
-                            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
-                        )
-                        if (breakdown.total != null) Muted(stringResource(R.string.score_how_coverage, percent(breakdown.coverage), percent(CoachAssessmentEngine.MIN_COVERAGE)))
-                    }
-                    Muted(stringResource(R.string.score_how_limits, CoachAssessmentEngine.MIN_REPS))
-                }
+                ScoreBreakdownContent(breakdown, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp))
             }
         }
     }
+}
+
+/** The working itself, line by line. */
+@Composable
+internal fun ScoreBreakdownContent(breakdown: ScoreBreakdown, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (breakdown.rows.isEmpty()) {
+            Muted(stringResource(R.string.score_how_empty, CoachAssessmentEngine.MIN_REPS))
+        } else {
+            Muted(stringResource(R.string.score_how_intro))
+            breakdown.rows.forEach { row -> BreakdownRow(row) }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Text(
+                breakdown.total?.let {
+                    stringResource(R.string.score_how_total, breakdown.rows.joinToString(" + ") { row -> one(row.points) }, it)
+                } ?: stringResource(R.string.score_how_no_total, percent(breakdown.coverage), percent(CoachAssessmentEngine.MIN_COVERAGE)),
+                style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
+            )
+            if (breakdown.total != null) Muted(stringResource(R.string.score_how_coverage, percent(breakdown.coverage), percent(CoachAssessmentEngine.MIN_COVERAGE)))
+        }
+        Muted(stringResource(R.string.score_how_limits, CoachAssessmentEngine.MIN_REPS))
+    }
+}
+
+/**
+ * The session result's working, for the "?" beside the notification bell in the top bar,
+ * which belongs to the app shell rather than to the result screen.
+ */
+object ResultScoreHelp {
+    var breakdown by mutableStateOf<ScoreBreakdown?>(null)
+}
+
+/** The "?" in the top bar: shown while a session result is open, and opens its working. */
+@Composable
+fun ResultScoreHelpButton() {
+    val breakdown = ResultScoreHelp.breakdown ?: return
+    var open by rememberSaveable { mutableStateOf(false) }
+    IconButton(onClick = { open = true }) {
+        Icon(Icons.AutoMirrored.Rounded.HelpOutline, stringResource(R.string.score_how_title))
+    }
+    if (open) AlertDialog(
+        onDismissRequest = { open = false },
+        confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.score_how_done)) } },
+        title = { Text(stringResource(R.string.score_how_title)) },
+        text = { ScoreBreakdownContent(breakdown, Modifier.verticalScroll(rememberScrollState())) },
+    )
 }
 
 @Composable
@@ -80,6 +116,8 @@ private fun BreakdownRow(row: ScoreBreakdown.Row) {
         }
         Muted(stringResource(R.string.score_how_measured, value(row.median, row.cue.unit),
             value(row.cue.target.start, row.cue.unit), value(row.cue.target.endInclusive, row.cue.unit), row.inRange, row.measuredReps))
+        if (row.outsideScores.isNotEmpty()) Muted(if (row.inRange == 0) stringResource(R.string.score_how_all_outside, row.outsideScores.joinToString(", "), row.score)
+            else stringResource(R.string.score_how_outside, row.inRange, row.outsideScores.joinToString(", "), row.score))
         Muted(stringResource(R.string.score_how_working, row.score, one(row.share * 100)))
     }
 }

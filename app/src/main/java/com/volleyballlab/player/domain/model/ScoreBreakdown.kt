@@ -22,6 +22,8 @@ data class ScoreBreakdown(
         val score: Int,
         /** This check's weight among the checks that were measured, 0..1. */
         val share: Double,
+        /** The scores of the reps outside the range, which is why [score] is below 100 when [inRange] is short. */
+        val outsideScores: List<Int> = emptyList(),
     ) {
         val points: Double get() = score * share
     }
@@ -33,7 +35,7 @@ data class ScoreBreakdown(
             return ScoreBreakdown(
                 rows = scored.map {
                     Row(it.cue, it.medianMeasured, it.measuredReps - it.belowReference - it.aboveReference, it.measuredReps,
-                        it.referenceScore, it.cue.weight / weight)
+                        it.referenceScore, it.cue.weight / weight, it.repScores.filter { score -> score < 100 })
                 },
                 coverage = assessment.evidenceCoverage,
                 total = assessment.overallScore,

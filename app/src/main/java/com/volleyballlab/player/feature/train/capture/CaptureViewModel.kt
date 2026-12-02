@@ -47,6 +47,7 @@ import com.volleyballlab.player.pose.analysis.CoachingEventType
 import com.volleyballlab.player.pose.analysis.SessionWrapUp
 import com.volleyballlab.player.ui.coaching.SpeechTiming
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import com.volleyballlab.player.pose.analysis.CoachingEvent
 import com.volleyballlab.player.pose.analysis.Facing
@@ -284,6 +285,8 @@ class CaptureViewModel(
     private val liveCoachingRepository: LiveCoachingRepository? = null,
     private val profileRepository: ProfileRepository? = null,
     private val adaptiveCoach: com.volleyballlab.player.data.coaching.AdaptiveCoachRepository? = null,
+    /** This week's AI plan, which sets the reps for each view. */
+    private val athletePlans: com.volleyballlab.player.data.assessment.AthleteAssessmentRepository? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<CaptureUiState>(CaptureUiState.Initialising)
@@ -461,6 +464,12 @@ class CaptureViewModel(
     init {
         startDetector(useDemo = false)
         observeCoachContext()
+        athletePlans?.let { plans -> viewModelScope.launch {
+            val state = kotlinx.coroutines.withTimeoutOrNull(PLAN_LOOKUP_MS) {
+                plans.state.catch { emit(null) }.first { it != null }
+            }
+            com.volleyballlab.player.domain.model.PlanRules.planned(state?.plan, drillId)?.let(::applyPlan)
+        } }
         viewModelScope.launch {
             // Local only: the athlete's saved choices, what this device remembers of
             // earlier sessions on this drill, and the linked coach's drill title.
@@ -656,9 +665,16 @@ class CaptureViewModel(
     }
 
     fun setRepsPerAngle(reps: Int) {
-        if (_uiState.value !is CaptureUiState.Framing || reps !in listOf(5, 10)) return
+        if (_uiState.value !is CaptureUiState.Framing || reps !in 1..GuidedCaptureOptions.MAX_REPS) return
         _guidedOptions.value = _guidedOptions.value.copy(repsPerAngle = reps)
         steadyMs = 0L
+    }
+
+    /** The plan's reps per set become the reps for each view, before recording starts. */
+    internal fun applyPlan(planned: com.volleyballlab.player.domain.model.PlannedDrill) {
+        val state = _uiState.value
+        if (state !is CaptureUiState.Framing && state !is CaptureUiState.Initialising) return
+        _guidedOptions.value = _guidedOptions.value.copy(repsPerAngle = planned.reps.coerceIn(1, GuidedCaptureOptions.MAX_REPS), planSets = planned.sets)
     }
 
     /** Remembered for later sessions. A view already under way keeps the direction it was announced with. */
@@ -1507,6 +1523,7 @@ class CaptureViewModel(
         private const val MAX_RECORDED_FRAMES = 6_000
         private const val MAX_MISSED = 100
         private const val MAX_GUIDED_RECORDED_FRAMES = 18_000
+        private const val PLAN_LOOKUP_MS = 4_000L
 
         fun factory(skill: Skill, drillId: String, assignmentId: String? = null): ViewModelProvider.Factory = viewModelFactory {
             initializer {
@@ -1536,6 +1553,7 @@ class CaptureViewModel(
                     liveCoachingRepository = container.liveCoachingRepository,
                     profileRepository = container.profileRepository,
                     adaptiveCoach = container.adaptiveCoachRepository,
+                    athletePlans = container.athleteAssessmentRepository,
                 )
             }
         }

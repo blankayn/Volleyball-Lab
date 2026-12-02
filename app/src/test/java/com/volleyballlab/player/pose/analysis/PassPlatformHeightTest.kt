@@ -47,6 +47,29 @@ class PassPlatformHeightTest {
         assertNull(analyzer.measure(cue, at(hidden)))
     }
 
+    @Test
+    fun `a straight platform seen from the front reads straight even when the depth bends it`() {
+        val straight = FormCueCatalog.byId(CueId.PassPlatformStraight)!!
+        // The tracker's depth pulls both elbows toward the camera: 122 degrees in world space.
+        val depthBent = TestPoses.wellFramedStanding(0L).let { frame ->
+            frame.copy(world = frame.world.mapIndexed { i, p ->
+                if (i == BodyPoint.LEFT_ELBOW.ordinal || i == BodyPoint.RIGHT_ELBOW.ordinal) p.copy(z = -0.15f) else p
+            })
+        }
+        val measured = analyzer.measure(straight, at(depthBent))!!
+        assertTrue("$measured", measured >= 170f)
+        assertEquals(1f, straight.score(measured)!!, 0.001f)
+        // Elbows that are bent on screen as well stay bent.
+        val bent = depthBent.copy(image = depthBent.image.mapIndexed { i, p ->
+            when (i) {
+                BodyPoint.LEFT_ELBOW.ordinal -> p.copy(x = 0.34f)
+                BodyPoint.RIGHT_ELBOW.ordinal -> p.copy(x = 0.66f)
+                else -> p
+            }
+        })
+        assertTrue(straight.score(analyzer.measure(straight, at(bent)))!! < 0.5f)
+    }
+
     private fun at(frame: PoseFrame) = RepWindow(0, listOf(frame), mapOf(RepPhase.Contact to frame), 0.5f)
 
     /** Front-on, both arms straight out toward the camera and [belowHorizontal] degrees down. */

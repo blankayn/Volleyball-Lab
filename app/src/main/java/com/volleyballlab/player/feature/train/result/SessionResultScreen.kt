@@ -147,13 +147,13 @@ class SessionResultViewModel(
         FormCueCatalog.poseCues(session.skill).map { cue ->
             val scores = session.reps
                 .flatMap { it.cueScores }
-                .filter { it.cueId == cue.id && it.score != null }
+                .filter { it.cueId == cue.id && it.score?.isFinite() == true }
 
             CueSummary(
                 cue = cue,
                 meanScore = scores.mapNotNull { it.score }
                     .takeIf { it.isNotEmpty() }?.average()?.toFloat(),
-                meanMeasured = scores.mapNotNull { it.measured }
+                meanMeasured = scores.mapNotNull { it.measured?.takeIf { value -> value.isFinite() } }
                     .takeIf { it.isNotEmpty() }?.average()?.toFloat(),
                 measuredReps = scores.size,
             )
@@ -250,6 +250,12 @@ private fun ResultContent(
     val assessment = remember(session, state.history) { CoachAssessmentEngine.assess(session, state.history) }
     val nextStep = rememberNextStep(session, state.history, assessment)
     val score = assessment.overallScore
+    // How the score was computed opens from the "?" beside the notification bell.
+    val breakdown = remember(assessment) { com.volleyballlab.player.domain.model.ScoreBreakdown.of(assessment) }
+    androidx.compose.runtime.DisposableEffect(breakdown) {
+        ResultScoreHelp.breakdown = breakdown
+        onDispose { if (ResultScoreHelp.breakdown === breakdown) ResultScoreHelp.breakdown = null }
+    }
     val playableVideo = session.videoPath?.takeIf { File(it).isFile }
     var confirmDeleteVideo by remember { mutableStateOf(false) }
     val stages = session.angleStages.sortedBy { it.stageIndex }
@@ -335,9 +341,6 @@ private fun ResultContent(
                 }
             }
         }
-
-        // Below the recording, so recordingIndex stays right.
-        item { ScoreBreakdownCard(remember(assessment) { com.volleyballlab.player.domain.model.ScoreBreakdown.of(assessment) }, side) }
 
         item {
             SessionCoachFeedback(session.id, side) { at ->
@@ -496,12 +499,9 @@ private fun ResultPanel(content: @Composable androidx.compose.foundation.layout.
 
 @Composable
 private fun AngleStageRow(session: SessionResult, stage: SessionAngleStage) {
-    // Do not attribute a repetition that crosses a turning/countdown boundary.
-    val finalReps = session.reps.filter {
-        it.startMs >= stage.startMs && it.endMs <= stage.endMs
-    }
-    val scores = finalReps.mapNotNull { it.formScore(session.skill) }
-    val finalScore = scores.takeIf { it.isNotEmpty() }?.average()?.roundToInt()
+    // Saved reps only, so the counts and the score agree; the live counters were estimates.
+    val summary = remember(session, stage) { com.volleyballlab.player.domain.model.StageSummary.of(session, stage) }
+    val finalScore = summary.score
     val angleLabel = stringResource(
         when (stage.angle) {
             CameraAngle.Front -> R.string.result_angle_front
@@ -516,13 +516,7 @@ private fun AngleStageRow(session: SessionResult, stage: SessionAngleStage) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(angleLabel, style = MaterialTheme.typography.titleSmall)
             Text(
-                text = stringResource(R.string.result_view_reps, stage.validRepCount, stage.liveRepCount, stage.bestStreak),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = stage.estimatedFormScore?.let { stringResource(R.string.result_angle_live_score, it) }
-                    ?: stringResource(R.string.result_angle_live_unassessed),
+                text = stringResource(R.string.result_view_reps, summary.goodReps, summary.reps, summary.bestRun),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -535,7 +529,7 @@ private fun AngleStageRow(session: SessionResult, stage: SessionAngleStage) {
                 color = finalScore?.let { scoreColor(it) } ?: MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                text = pluralStringResource(R.plurals.result_view_final, finalReps.size, finalReps.size),
+                text = pluralStringResource(R.plurals.result_view_final, summary.reps, summary.reps),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

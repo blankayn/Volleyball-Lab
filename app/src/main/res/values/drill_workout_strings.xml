@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="drill_workout_setup">Workout setup</string>
+    <string name="drill_workout_from_plan">From this week’s plan.</string>
     <string name="drill_workout_sets">Sets</string>
     <string name="drill_workout_reps_per_set">Reps per set</string>
     <string name="drill_workout_increase">Increase %1$s</string>

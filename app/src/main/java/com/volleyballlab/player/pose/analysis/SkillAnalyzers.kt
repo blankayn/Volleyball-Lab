@@ -320,8 +320,10 @@ class ReceiveAnalyzer : SkillAnalyzer {
             val worldGap = Angles.distance(frame.world(BodyPoint.LEFT_WRIST), frame.world(BodyPoint.RIGHT_WRIST))
             val level = rises.size < 2 || rises.max() - rises.min() <= MAX_LEVEL_GAP
             if (!level) return MovementFault.UseBothArms
+            // The on-screen gap decides; depth only when the screen cannot. Joined hands
+            // facing the lens read 0.63 to 0.98 shoulder widths apart in depth.
             if (gap != null && gap > MAX_JOINED_GAP ||
-                shoulders > MIN_SHOULDER_WIDTH_METRES && worldGap / shoulders > MAX_WRIST_GAP) {
+                gap == null && shoulders > MIN_SHOULDER_WIDTH_METRES && worldGap / shoulders > MAX_WRIST_GAP) {
                 return MovementFault.JoinPlatform
             }
         } else {
@@ -366,9 +368,18 @@ class ReceiveAnalyzer : SkillAnalyzer {
         }
     }
 
-    /** Side-on the arm lies across the picture, so it is read there; facing the lens it needs the depth. */
+    /**
+     * The straighter of the depth reading and the on-screen angle, from any view.
+     *
+     * Facing the lens the forearms point at the camera, and the tracker's depth
+     * reads a straight platform as bent: public front-view passes read 133 to 172
+     * degrees in depth and 170 to 179 on screen. Reading depth alone there made a
+     * straight platform score as bent and refused the rep, which side-on reads
+     * never did. Arms that really are bent read bent on screen too (126 to 151).
+     */
+    @Suppress("UNUSED_PARAMETER")
     private fun platformElbow(frame: PoseFrame, side: Side, sideOn: Boolean): Float? =
-        listOfNotNull(elbowAngle(frame, side), if (sideOn) AnalyzerSupport.imageElbowAngle(frame, side) else null).maxOrNull()
+        listOfNotNull(elbowAngle(frame, side), AnalyzerSupport.imageElbowAngle(frame, side)).maxOrNull()
 
     /**
      * Degrees the shoulder-to-wrist line points below horizontal, averaged over

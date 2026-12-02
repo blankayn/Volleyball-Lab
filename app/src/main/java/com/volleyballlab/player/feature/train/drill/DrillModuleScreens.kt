@@ -305,10 +305,25 @@ private fun WorkoutSetupCard(drill: Drill, onPractice: (DrillWorkoutConfig) -> U
     val repRange = DrillWorkoutConfig.targetRepRange
     var sets by rememberSaveable(drill.id) { mutableIntStateOf(DrillWorkoutConfig().sets) }
     var reps by rememberSaveable(drill.id) { mutableIntStateOf(drill.targetReps.coerceIn(repRange)) }
+    // This week's AI plan sets the numbers when it includes this drill, so this card and
+    // the plan on Home always agree; the player sets them only for a drill outside the plan.
+    val plans = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.volleyballlab.player.VolleyballLabApplication)
+        .container.athleteAssessmentRepository
+    val athlete by plans.state.collectAsStateWithLifecycle(null)
+    val planned = com.volleyballlab.player.domain.model.PlanRules.planned(athlete?.plan, drill.id)
+    if (planned != null) {
+        sets = planned.sets.coerceIn(DrillWorkoutConfig.setRange)
+        reps = planned.reps.coerceIn(1, MAX_PLANNED_REPS)
+    }
 
     ModuleCard {
         Text(stringResource(R.string.drill_workout_setup), style = MaterialTheme.typography.titleMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (planned != null) Text(stringResource(R.string.drill_workout_from_plan),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (planned != null) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            PlannedTarget(stringResource(R.string.drill_workout_sets), sets, Modifier.weight(1f))
+            PlannedTarget(stringResource(R.string.drill_workout_reps_per_set), reps, Modifier.weight(1f))
+        } else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             WorkoutTargetStepper(
                 label = stringResource(R.string.drill_workout_sets),
                 value = sets,
@@ -332,6 +347,18 @@ private fun WorkoutSetupCard(drill: Drill, onPractice: (DrillWorkoutConfig) -> U
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
+
+/** A target the plan set: shown, not changed here. */
+@Composable
+private fun PlannedTarget(label: String, value: Int, modifier: Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, style = MaterialTheme.typography.labelLarge)
+        Text(value.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** The plan allows up to 30 reps a set; a workout stores up to 100. */
+private const val MAX_PLANNED_REPS = 30
 
 @Composable
 private fun WorkoutTargetStepper(

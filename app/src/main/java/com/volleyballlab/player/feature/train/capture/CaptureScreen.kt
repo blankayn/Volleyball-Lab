@@ -348,7 +348,6 @@ private fun GrantedCaptureScreen(
         },
         onSpeechSettings = { runCatching { context.startActivity(CoachingAudio.settingsIntent()) } },
         onGuidedChanged = viewModel::setGuidedAngles,
-        onRepTargetChanged = viewModel::setRepsPerAngle,
         dominantArm = preferences.dominantArm,
         onDominantArmChanged = viewModel::setDominantArm,
         onRetryAngle = viewModel::onRetryAngle,
@@ -620,7 +619,6 @@ internal fun GuidedSetupCard(
     options: GuidedCaptureOptions,
     angleReady: Boolean,
     onGuidedChanged: (Boolean) -> Unit,
-    onRepTargetChanged: (Int) -> Unit,
 ) {
     Surface(shape = MaterialTheme.shapes.large, color = LiveSessionPanel) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -637,16 +635,10 @@ internal fun GuidedSetupCard(
                     ))
             }
             if (options.enabled) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(5, 10).forEach { reps ->
-                        FilterChip(selected = options.repsPerAngle == reps,
-                            onClick = { onRepTargetChanged(reps) }, label = { Text("$reps reps / angle") },
-                            colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-                                labelColor = Color.White, selectedLabelColor = Color.White,
-                                selectedContainerColor = Color.White.copy(alpha = 0.12f),
-                            ))
-                    }
-                }
+                // Set from this week's AI plan; the player does not choose it here.
+                Text(options.planSets?.let { sets -> stringResource(R.string.capture_reps_from_plan, sets, options.repsPerAngle, options.repsPerAngle) }
+                    ?: stringResource(R.string.capture_reps_default, options.repsPerAngle),
+                    style = MaterialTheme.typography.labelLarge, color = Color.White)
                 Text(if (angleReady) "Front view ready" else "Face the camera, with your whole body visible",
                     style = MaterialTheme.typography.labelMedium, color = Color.White)
             }

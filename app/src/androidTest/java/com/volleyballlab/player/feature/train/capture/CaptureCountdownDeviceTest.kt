@@ -52,7 +52,7 @@ class CaptureCountdownDeviceTest {
                             voiceMuted = false,
                             audioUnavailable = false,
                             onToggleMute = {}, onSpeechSettings = {},
-                            onGuidedChanged = {}, onRepTargetChanged = {},
+                            onGuidedChanged = {},
                             onRetryAngle = {}, onSkipAngle = {},
                             onStart = {}, onStop = {}, onCancelCountdown = {},
                             onRetry = {}, onUseDemo = {}, onSwitchCamera = {}, onBack = {},

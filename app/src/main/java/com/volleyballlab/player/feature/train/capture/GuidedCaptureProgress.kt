@@ -4,8 +4,14 @@ import com.volleyballlab.player.domain.model.CameraAngle
 import com.volleyballlab.player.pose.analysis.Facing
 import com.volleyballlab.player.pose.analysis.LiveCoachingAdvice
 
-data class GuidedCaptureOptions(val enabled: Boolean = true, val repsPerAngle: Int = 5) {
-    init { require(repsPerAngle == 5 || repsPerAngle == 10) }
+/**
+ * [repsPerAngle] comes from this week's AI plan when it includes the drill ([planSets] is then
+ * its sets); otherwise the default. The player does not pick it.
+ */
+data class GuidedCaptureOptions(val enabled: Boolean = true, val repsPerAngle: Int = 5, val planSets: Int? = null) {
+    init { require(repsPerAngle in 1..MAX_REPS) }
+
+    companion object { const val MAX_REPS = 30 }
 }
 
 /** Movement counts and assessment counts deliberately have different meanings. */

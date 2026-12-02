@@ -491,6 +491,28 @@ class GuidedCaptureIntegrationTest {
         } finally { store.clear(); runCurrent() }
     }
 
+    @Test fun `the reps for each view come from this week's plan`() = runTest(dispatcher) {
+        fun plans(drills: List<com.volleyballlab.player.domain.model.PlannedDrill>) = object : com.volleyballlab.player.data.assessment.AthleteAssessmentRepository {
+            override val state = flowOf(com.volleyballlab.player.domain.model.AthleteState(plan = com.volleyballlab.player.domain.model.AthletePlan("p", 1,
+                com.volleyballlab.player.domain.model.AthleteAnalysis("Plan", practices = listOf(com.volleyballlab.player.domain.model.PlannedPractice("Day", drills))))))
+            override suspend fun saveAnswers(uid: String, answers: com.volleyballlab.player.domain.model.AssessmentAnswers) = Unit
+            override suspend fun savePlan(uid: String, answers: com.volleyballlab.player.domain.model.AssessmentAnswers, plan: com.volleyballlab.player.domain.model.AthletePlan) = Unit
+        }
+        for ((drills, expected) in listOf(
+            listOf(com.volleyballlab.player.domain.model.PlannedDrill("other", 3, 12, "x"), com.volleyballlab.player.domain.model.PlannedDrill("test", 2, 8, "x")) to (8 to 2),
+            listOf(com.volleyballlab.player.domain.model.PlannedDrill("other", 3, 12, "x")) to (5 to null),
+        )) {
+            val detector = FakeDetector()
+            val vm = CaptureViewModel(Skill.Setting, "test", { detector }, { detector }, NoOpRepository, SessionScorer(), false, athletePlans = plans(drills))
+            val store = ViewModelStore().apply { put("capture", vm) }
+            runCurrent()
+            try {
+                assertEquals(expected.first, vm.guidedOptions.value.repsPerAngle)
+                assertEquals(expected.second, vm.guidedOptions.value.planSets)
+            } finally { store.clear(); runCurrent() }
+        }
+    }
+
     @Test fun `side progress never displays the completed front reps`() = runTest(dispatcher) {
         listOf(5, 10).forEach { target ->
             withCapture { vm, feed ->

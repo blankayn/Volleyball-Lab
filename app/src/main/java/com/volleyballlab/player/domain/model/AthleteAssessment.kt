@@ -162,6 +162,10 @@ object PlanRules {
         here.filter { it.level == closest }
     }
 
+    /** This week's sets and reps for [drillId], or null when the plan does not include it. */
+    fun planned(plan: AthletePlan?, drillId: String): PlannedDrill? =
+        plan?.analysis?.practices?.flatMap { it.drills }?.firstOrNull { it.drillId == drillId }
+
     fun drillMinutes(drill: Drill, sets: Int, reps: Int): Int =
         (drill.estimatedMinutes.toFloat() * sets * reps / drill.targetReps).roundToInt().coerceAtLeast(1)
 

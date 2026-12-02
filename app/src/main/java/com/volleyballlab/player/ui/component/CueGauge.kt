@@ -42,7 +42,9 @@ fun CueGauge(reading: CuePlainWords.Reading, modifier: Modifier = Modifier, onDa
         val start = reading.rangeStart * size.width
         drawRoundRect(range, Offset(start, top), Size((reading.rangeEnd - reading.rangeStart) * size.width, barHeight), corner)
         val radius = size.height / 2f
-        val x = (reading.position * size.width).coerceIn(radius, size.width - radius)
+        // Narrower than the dot, as while a card is laid out, there is no range to clamp to.
+        if (size.width < radius * 2f) return@Canvas
+        val x = ((reading.position.takeIf { it.isFinite() } ?: 0.5f) * size.width).coerceIn(radius, size.width - radius)
         drawCircle(outline, radius, Offset(x, size.height / 2f))
         drawCircle(dot, radius * 0.72f, Offset(x, size.height / 2f))
     }

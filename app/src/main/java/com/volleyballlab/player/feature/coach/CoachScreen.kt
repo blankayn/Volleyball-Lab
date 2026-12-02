@@ -252,6 +252,8 @@ fun CoachScreen(
     onOpenAssignment: (String) -> Unit = {},
     onBrowseCoaches: () -> Unit = {},
     onMyCoach: () -> Unit = {},
+    onOpenDrill: (String) -> Unit = {},
+    onTakeAssessment: () -> Unit = {},
 ) {
     val viewModel: CoachViewModel = viewModel(factory = CoachViewModel.Factory)
     val advice by viewModel.advice.collectAsStateWithLifecycle()
@@ -289,6 +291,13 @@ fun CoachScreen(
                     Spacer(Modifier.height(10.dp))
                     CoachLinkSection(Modifier.padding(horizontal = 20.dp), onOpenAssignment, onBrowseCoaches, onMyCoach)
                 }
+            }
+        }
+
+        // Scores over every completed session, this week's plan, and the drill to train next.
+        item {
+            EntranceAnimation(index = 2) {
+                CoachSkillScores(onOpenDrill, onTakeAssessment, Modifier.padding(horizontal = 20.dp))
             }
         }
 
